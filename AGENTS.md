@@ -29,7 +29,7 @@ store copy and declares the user CLI packages.
 |   |-- hypr/                       # Wayland compositor, idle, and lock config
 |   |-- i3/, compton/               # X11 window manager and compositor
 |   |-- waybar/, walker/, rofi/     # Linux status bar and launchers
-|   |-- ghostty/, tmux/             # Terminal environment
+|   |-- ghostty/, tmux/, rex/       # Terminal environment
 |   |-- lazygit/, k9s/              # Development tool configuration
 |   `-- opencode/                   # OpenCode agents, models, and UI settings
 |-- .ssh/                           # SSH policy and public trust anchors
@@ -73,7 +73,7 @@ store copy and declares the user CLI packages.
 | Change Hyprland, lock, idle, or wallpaper behavior | `.config/hypr/` |
 | Change legacy X11 desktop behavior | `.config/i3/`, `.config/compton/`, `.config/rofi/` |
 | Change Waybar or Walker UI | `.config/waybar/`, `.config/walker/` |
-| Change terminal or multiplexer behavior | `.config/ghostty/`, `.config/tmux/` |
+| Change terminal or multiplexer behavior | `.config/ghostty/`, `.config/tmux/`, `.config/rex/init.lua` |
 | Change Git defaults or the agent Git config | `modules/git/default.nix` (`programs.git`, `xdg.configFile."git/agent"`) |
 | Change OpenCode models or agent routing | `.config/opencode/opencode.jsonc` |
 | Change SSH trust or authentication policy | `.ssh/config` |
@@ -208,6 +208,11 @@ All commands except `help` mutate the environment.
 - Tmux keeps its standard prefix, vi copy mode, and a top status bar. `s` or
   `Alt-o` opens the native session tree, `h/j/k/l` navigate panes, and
   `H/J/K/L` resize them.
+- Rex keeps all of its own default shortcuts and adds the tmux ones on top:
+  every tmux binding sits behind `Ctrl-B` (plus `Alt-o`), keys Rex leaves
+  unbound. tmux's `bind -r` keys act once and enter an exclusive `repeat`
+  mode (Escape, Enter, or `q` leaves). Rex does not watch `init.lua`; run
+  `rex config reload` after `dot switch`.
 - AeroSpace uses `Alt-H/J/K/L` to focus, `Alt-Shift-H/J/K/L` to move windows,
   and number keys for workspaces.
 - Hyprland uses Super as its primary modifier; Super-Space launches Walker and
