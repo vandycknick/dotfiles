@@ -2,12 +2,8 @@
   "$schema": "https://opencode.ai/config.json",
 
   // Primary model and agent.
-  "model": "openai/gpt-5.6-sol",
+  "model": "openai/gpt-6.2-sol",
   "default_agent": "plan",
-
-  // Used for lightweight internal work such as session titles
-  // and per-message summaries.
-  "small_model": "openai/gpt-5.6-luna",
 
   // Prevent accidental publication through /share.
   "share": "disabled",
@@ -25,75 +21,67 @@
     },
   },
 
-  "agent": {
+  "agents": {
     // Main implementation agent.
     "build": {
-      "model": "openai/gpt-5.6-sol",
-      "reasoningEffort": "high",
-      "reasoningSummary": "auto",
-      "textVerbosity": "medium",
+      "model": "openai/gpt-6.2-sol#high",
     },
 
     // Architecture, planning and read-only analysis remain on Sol.
     "plan": {
-      "model": "openai/gpt-5.6-sol",
-      "reasoningEffort": "high",
-      "reasoningSummary": "auto",
-      "textVerbosity": "medium",
+      "model": "openai/gpt-6.2-sol#high",
     },
 
     // General-purpose delegated implementation.
     "general": {
-      "model": "openai/gpt-5.6-terra",
-      "reasoningEffort": "high",
-      "reasoningSummary": "auto",
-      "textVerbosity": "low",
+      "model": "openai/gpt-6.1-terra#high",
     },
 
     "coder": {
-      "model": "openai/gpt-5.6-sol",
-      "reasoningEffort": "medium",
-      "reasoningSummary": "auto",
-      "textVerbosity": "low",
+      "model": "openai/gpt-6.2-sol#medium",
     },
 
     // Local codebase discovery is usually straightforward enough
     // for medium reasoning.
     "explore": {
-      "model": "openai/gpt-5.6-terra",
-      "reasoningEffort": "medium",
-      "reasoningSummary": "auto",
-      "textVerbosity": "low",
+      "model": "openai/gpt-6.1-terra#medium",
     },
 
     // External dependency and upstream source research.
     "scout": {
-      "model": "openai/gpt-5.6-terra",
-      "reasoningEffort": "medium",
-      "reasoningSummary": "auto",
-      "textVerbosity": "low",
+      "model": "openai/gpt-6.1-terra#medium",
     },
 
     // Explicit overrides protect this routing from fallback behaviour.
     "title": {
-      "model": "openai/gpt-5.6-luna",
-      "reasoningEffort": "none",
-      "textVerbosity": "low",
+      "model": "openai/gpt-6-luna#none",
     },
 
     "summary": {
-      "model": "openai/gpt-5.6-luna",
-      "reasoningEffort": "low",
-      "textVerbosity": "low",
+      "model": "openai/gpt-6-luna#low",
     },
 
     // Compaction determines what the main agent remembers after a
     // long session. Terra High is a good quality/cost compromise.
     "compaction": {
-      "model": "openai/gpt-5.6-terra",
-      "reasoningEffort": "high",
-      "reasoningSummary": "auto",
-      "textVerbosity": "low",
+      "model": "openai/gpt-6.1-terra#high",
+    },
+  },
+  "mcp": {
+    "servers": {
+      "aperture": {
+        "type": "remote",
+        "url": "https://ai.mule-wezen.ts.net/v1/mcp",
+      },
+      "browse": {
+        "type": "local",
+        "command": ["{env:HOME}/.local/bin/browse", "mcp"],
+        "cwd": "~",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update",
+        },
+      },
     },
   },
 }
