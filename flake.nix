@@ -93,6 +93,12 @@
           homeDirectory = "/home/nickvd";
           machineIdentity = "personal";
         };
+        "nickvd@nixner" = mkHome {
+          system = "x86_64-linux";
+          username = "nickvd";
+          homeDirectory = "/home/nickvd";
+          machineIdentity = "agent"; # like Coder workspaces: agent key first, agent Git config
+        };
         "nickvd@linux" = mkHome {
           system = "x86_64-linux";
           username = "nickvd";

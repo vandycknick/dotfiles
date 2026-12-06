@@ -24,8 +24,10 @@ sets Fish as the login shell (on NixOS, interactive bash hands off to Fish
 instead). Linux requires systemd and `sudo`. It uses a
 `<user>@<hostname>` target when `flake.nix` has one, otherwise the generic
 `coder@nixos`, `nickvd@nixos`, `nickvd@linux` (headless), or `nickvd@darwin`
-(desktop). To make a Linux machine a desktop, add a `<user>@<hostname>` entry
-with `desktop = true`. Open a fresh login session afterward.
+(desktop). Host-specific targets: `nickvd@nixner` (Hetzner NixOS dev box,
+agent identity like Coder workspaces). To make a Linux machine a desktop, add a
+`<user>@<hostname>` entry with `desktop = true`. Open a fresh login session
+afterward.
 
 To pull and apply dotfiles changes:
 
