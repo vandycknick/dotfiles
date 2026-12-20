@@ -112,7 +112,7 @@ store copy and declares the user CLI packages.
 - Base CLI tools belong in `home.nix`; optional groups in `modules/roles`
   use `dotfiles.roles` (development, cloud, kubernetes and agents). Unfree
   packages must be listed in `allowUnfreePredicate` in `flake.nix`; packages
-  that track nixpkgs master (claude-code, codex) are listed in its `fromMaster`
+  that track nixpkgs master (claude-code, codex, opencode) are listed in its `fromMaster`
   overlay, so modules always use plain `pkgs`.
 - Neovim plugins, Treesitter grammars, runtime executables, and LSP tools
   belong in `.config/nvim/package.nix`; `home.nix` installs it and the root

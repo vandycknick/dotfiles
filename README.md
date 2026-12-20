@@ -108,6 +108,10 @@ journalctl --user -u dotfiles-upgrade -u dotfiles-activation -n 50
 systemctl --user start dotfiles-upgrade  # check now
 ```
 
+OpenCode Desktop on macOS updates separately with `dot apps upgrade opencode-desktop`.
+The CLI and server come from the pinned nixpkgs master input. The 2.6.6 Nix
+package supports native clients and the TUI but omits the embedded browser UI.
+
 On hosts with the OpenCode user service, the local TUI attaches explicitly
 to the systemd process. Use `systemctl --user restart opencode` when ready
 to use a new version. If a terminal already owns the server, follow the
