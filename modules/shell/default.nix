@@ -70,9 +70,6 @@ in
     # An inherited tool context (with-agent) takes precedence over the target default.
     MACHINE_IDENTITY = "\${MACHINE_IDENTITY:-${machineIdentity}}";
 
-    PI_CODING_AGENT_DIR = "${configHome}/pi";
-    PI_CODING_AGENT_SESSION_DIR = "${dataHome}/pi/sessions";
-
     LESSHISTFILE = "-";
     ZDOTDIR = "${configHome}/shell";
 

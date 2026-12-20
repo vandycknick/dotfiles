@@ -74,7 +74,7 @@ After merging the timer configuration, pull and run `dot switch` once on
 `nixner` as above. Only `nickvd@nixner` gets the hourly user timer. It fetches
 public `main` over HTTPS with up to 10 minutes of jitter and fast-forwards
 `~/.dotfiles` before switching. It skips dirty checkouts (including changes
-made by k9s or pi), other branches and local commits. Failed switches retry on
+made by k9s), other branches and local commits. Failed switches retry on
 the next run. Other machines still use the manual commands above.
 
 ```sh

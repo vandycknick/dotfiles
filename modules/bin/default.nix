@@ -63,10 +63,6 @@ let
       name = "opencode";
       package = pkgs.opencode;
     }
-    {
-      name = "pi";
-      package = pkgs.pi-coding-agent;
-    }
   ];
 
   mkAgentCli =

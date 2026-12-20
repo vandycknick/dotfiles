@@ -14,7 +14,7 @@ h: builtins.listToAttrs (map (p: { name = p.pname; value = p.version; })
     (h.config.home.packages ++ [ h.pkgs.neovim ])))
 """
 GROUPS = {
-    "Coding agents": "claude-code codex opencode pi-coding-agent",
+    "Coding agents": "claude-code codex opencode",
     "Editor": "neovim",
     "Shell and navigation": "fish atuin zoxide tmux wtp eza bat ripgrep fd fzf direnv",
     "Development": "git git-lfs gh lazygit hunk ShellCheck",

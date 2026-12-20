@@ -92,8 +92,8 @@ store copy and declares the user CLI packages.
   declare the alias in `home.file` instead (as for `.zprofile`). Files a Home
   Manager module generates (`~/.config/fish/config.fish`, `~/.bashrc`) must not
   be tracked.
-- Files an application rewrites at runtime (k9s `config.yaml`, pi
-  `settings.json`) are listed in `mutable` in `home.nix` and link straight to
+- Files an application rewrites at runtime (k9s `config.yaml`) are listed
+  in `mutable` in `home.nix` and link straight to
   `~/.dotfiles` so the writes land in the checkout.
 - Commands are Nix packages in `modules/bin`, not tracked files: scripts are
   `writeShellApplication`s (shellchecked at build time, tools in
@@ -180,7 +180,7 @@ All commands except `help` mutate the environment.
 | Area | Entry point | Important behavior |
 |---|---|---|
 | Bootstrap | `install.sh` | Installs multi-user Nix, links `~/.dotfiles` to the checkout, runs the Home Manager switch, and sets the Fish login shell outside NixOS. |
-| Home Manager | `home.nix` | Declares user CLI packages and links tracked files. Tools and pi extensions come from Nix; activation never installs from npm or other registries. |
+| Home Manager | `home.nix` | Declares user CLI packages and links tracked files. Tools come from Nix; activation never installs from npm or other registries. |
 | Neovim | `.config/nvim/package.nix`, `.config/nvim/init.lua` | The wrapper puts the LSP tools on `PATH` and passes the Nix store paths of lazy.nvim, the plugins, and 49 Treesitter grammars in `vim.g.nix`. `init.lua` loads options, mappings, autocommands, and lazy.nvim. |
 | Fish | `modules/shell/default.nix` | Generates `config.fish`: session variables, the gpg-agent socket (kept when forwarded over SSH), agent Git routing, vi bindings, interactive-only aliases, and the wtp hook. The direnv (with nix-direnv), zoxide, and Atuin modules add their own hooks; Atuin settings stay in `.config/atuin/config.toml`. |
 | Shared shell | `modules/shell/default.nix`, `.config/shell/profile` | Declares XDG and tool variables once; the generated `.profile`/`.zprofile` source them, then set the user command path and identity routing. `programs.bash` owns `.profile`, `.bashrc`, and `.bash_profile` with the system bash; on NixOS `.bashrc` hands interactive bash off to Fish (`DOT_NO_FISH=1` stays in bash). |
