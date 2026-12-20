@@ -43,7 +43,7 @@
           };
         in
         {
-          inherit (master) claude-code codex omp;
+          inherit (master) claude-code codex;
         };
 
       pkgsFor = lib.genAttrs systems (

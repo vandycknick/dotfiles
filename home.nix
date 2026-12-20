@@ -29,7 +29,6 @@ let
   # would break them, so they link to the checkout and changes show up in git.
   mutable = [
     ".config/k9s/config.yaml"
-    ".config/pi/config.yml"
     ".config/pi/settings.json"
   ];
 
@@ -97,20 +96,13 @@ in
 
   # One store-backed link per tracked file, so directories stay real and
   # application state can live next to managed files. Edits apply on switch.
-  home.file =
-    lib.genAttrs managed (rel: {
-      source =
-        if lib.elem rel mutable then
-          config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${rel}"
-        else
-          ./. + "/${rel}";
-    })
-    // {
-      # Tern starts outside a login shell, so it reads omp's default folder
-      # instead of PI_CODING_AGENT_DIR; both see the same themes.
-      ".omp/agent/themes".source =
-        config.lib.file.mkOutOfStoreSymlink "${config.xdg.configHome}/pi/themes";
-    };
+  home.file = lib.genAttrs managed (rel: {
+    source =
+      if lib.elem rel mutable then
+        config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${rel}"
+      else
+        ./. + "/${rel}";
+  });
 
   home.packages = with pkgs; [
     # Shell & environment

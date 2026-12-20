@@ -99,7 +99,7 @@ store copy and declares the user CLI packages.
   `writeShellApplication`s (shellchecked at build time, tools in
   `runtimeInputs`), and coding-agent CLIs get a `hiPrio` wrapper over their
   package. `~/.nix-profile/bin` precedes `~/.local/bin` on `PATH`, so binaries
-  other installers drop there (Tern's `omp` link, curl installs) never shadow
+  other installers drop there (Tern, curl installs) never shadow
   Nix tools. Codex's self-update check is disabled; it updates via nixpkgs.
 - `homeConfigurations` are keyed `<user>@<hostname>` for specific machines
   (desktops) and `<user>@<flavor>` (`nixos`, `linux`, `darwin`) as the
