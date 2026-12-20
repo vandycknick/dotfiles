@@ -12,6 +12,7 @@ let
 
   # Top-level repo entries that are not part of $HOME.
   repoOnly = [
+    ".github"
     "flake.nix"
     "flake.lock"
     "home.nix"

@@ -47,3 +47,42 @@ once a day):
 ```sh
 ssh-add ~/.ssh/agent_ed25519
 ```
+
+## Review dependency updates
+
+**Actions → Review Home Manager updates** runs daily at 04:17 UTC or on
+**Run workflow** from `main`. Enable **Settings → Actions → General → Workflow
+permissions → Allow GitHub Actions to create and approve pull requests**.
+The workflow only opens or refreshes one PR (`automation/flake-update`), never
+approves or merges it. It commits only `flake.lock`. If the lock hasn't changed
+it skips the builds. Failed checks leave any previous proposal untouched.
+
+The report compares the current and proposed `nickvd@nixner` Linux generations,
+including the underlying tools behind the coding-agent wrappers. CI builds the
+Linux checks and evaluates the other platforms. Preview the report locally on
+x86_64 Linux without switching or modifying the checkout:
+
+```sh
+candidate=$(mktemp -d)
+nix flake update --output-lock-file "$candidate/flake.lock"
+nix shell --inputs-from . nixpkgs#python3 -c python3 .github/update-report.py "$candidate/flake.lock"
+```
+
+### Deployment on nixner
+
+After merging the timer configuration, pull and run `dot switch` once on
+`nixner` as above. Only `nickvd@nixner` gets the hourly user timer. It fetches
+public `main` over HTTPS with up to 10 minutes of jitter and fast-forwards
+`~/.dotfiles` before switching. It skips dirty checkouts (including changes
+made by k9s or pi), other branches and local commits. Failed switches retry on
+the next run. Other machines still use the manual commands above.
+
+```sh
+systemctl --user list-timers dotfiles-deploy
+journalctl --user -u dotfiles-deploy -n 50
+systemctl --user start dotfiles-deploy  # check now
+```
+
+Restart a running OpenCode server manually when ready to use a new version.
+To hold a rollback, stop `dotfiles-deploy.timer` and revert the change on
+`main` before starting the timer again.
