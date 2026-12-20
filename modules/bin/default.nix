@@ -60,16 +60,8 @@ let
       ];
     }
     {
-      name = "omp";
-      package = pkgs.omp;
-    }
-    {
       name = "opencode";
       package = pkgs.opencode;
-    }
-    {
-      name = "pi";
-      package = pkgs.pi-coding-agent;
     }
   ];
 
