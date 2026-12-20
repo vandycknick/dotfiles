@@ -10,6 +10,7 @@ let
   inherit (config.xdg) cacheHome configHome dataHome;
 
   sessionVars = "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";
+  agentEnv = import ../git/identity.nix { inherit config lib; };
 
   # The gpg-agent socket for sh-family logins, with the same forwarded-agent
   # guard Home Manager applies to the shells it manages. macOS has no socket
@@ -30,6 +31,13 @@ let
   profileExtra = ''
     ${sshAuthSock}
     ${builtins.readFile ../../.config/shell/profile}
+    case "''${MACHINE_IDENTITY:-}" in
+      agent)
+        ${agentEnv.sh}
+        ;;
+      personal) ;;
+      *) echo 'machine-identity: expected personal or agent' >&2; return 1 ;;
+    esac
   '';
   profile = ''
     . "${sessionVars}"
@@ -62,7 +70,7 @@ in
     LANG = "en_US.UTF-8";
     LC_ALL = "en_US.UTF-8";
 
-    EDITOR = "nvim";
+    EDITOR = if config.dotfiles.roles.development then "nvim" else "vi";
     TERMINAL = "ghostty";
 
     XDG_BIN_HOME = "${config.home.homeDirectory}/.local/bin";
@@ -122,8 +130,7 @@ in
     shellInit = ''
       switch "$MACHINE_IDENTITY"
         case agent
-          set -gx GIT_CONFIG_GLOBAL "${configHome}/git/agent"
-          set -gx GIT_SSH_COMMAND ssh
+          ${agentEnv.fish}
         case personal
         case '*'
           echo 'machine-identity: expected personal or agent' >&2
@@ -144,7 +151,7 @@ in
           bind -M insert \cn down-or-search
           bind -M insert \cy accept-autosuggestion
         ''
-        + lib.optionalString isLinux ''
+        + lib.optionalString (isLinux && config.dotfiles.desktop) ''
 
           if test (tty) = /dev/tty1
             if uwsm check may-start; and uwsm select
@@ -156,9 +163,6 @@ in
     ];
 
     shellAliases = {
-      vim = "nvim";
-      vimdiff = "nvim -d";
-
       cp = "cp -iv";
       mv = "mv -iv";
       rm = "rm -vI";
@@ -171,8 +175,12 @@ in
       ls = "eza --git";
       tree = "eza --tree --long --ignore-glob .git";
       cat = "bat";
-      k = "kubectl";
     }
+    // lib.optionalAttrs config.dotfiles.roles.development {
+      vim = "nvim";
+      vimdiff = "nvim -d";
+    }
+    // lib.optionalAttrs config.dotfiles.roles.kubernetes { k = "kubectl"; }
     // lib.optionalAttrs isLinux {
       ip = "ip --color=auto";
       tun0 = "ip -o -4 addr list tun0 | awk -F ' *|/' '{print $4}'";

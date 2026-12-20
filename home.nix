@@ -6,8 +6,7 @@
   ...
 }:
 let
-  # Checkout path; install.sh guarantees it exists (symlink allowed). Only the
-  # mutable files below and the dot wrapper refer to it.
+  # install.sh guarantees this checkout path exists (symlink allowed).
   dotfiles = "${config.home.homeDirectory}/.dotfiles";
 
   # Top-level repo entries that are not part of $HOME.
@@ -25,10 +24,6 @@ let
     ".gitignore"
   ];
 
-  # Files the owning application rewrites at runtime. A read-only store copy
-  # would break them, so they link to the checkout and changes show up in git.
-  mutable = [ ".config/k9s/config.yaml" ];
-
   root = toString ./.;
 
   # Desktop-session configs, linked only on desktops of that platform.
@@ -44,10 +39,13 @@ let
   darwinDesktop = [ ".config/aerospace" ];
 
   inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
-  inherit (config.dotfiles) desktop;
+  inherit (config.dotfiles) desktop roles;
   excluded =
     lib.optionals (!(desktop && isLinux)) linuxDesktop
-    ++ lib.optionals (!(desktop && isDarwin)) darwinDesktop;
+    ++ lib.optionals (!(desktop && isDarwin)) darwinDesktop
+    ++ lib.optional (!roles.kubernetes) ".config/k9s"
+    ++ lib.optional (!roles.agents) ".config/opencode"
+    ++ lib.optional (!roles.development) ".config/nvim";
   isExcluded = rel: lib.any (dir: rel == dir || lib.hasPrefix "${dir}/" rel) excluded;
 
   # The flake source contains only git-tracked files, so ignored state
@@ -94,11 +92,7 @@ in
   # One store-backed link per tracked file, so directories stay real and
   # application state can live next to managed files. Edits apply on switch.
   home.file = lib.genAttrs managed (rel: {
-    source =
-      if lib.elem rel mutable then
-        config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${rel}"
-      else
-        ./. + "/${rel}";
+    source = ./. + "/${rel}";
   });
 
   home.packages = with pkgs; [
@@ -127,18 +121,6 @@ in
     lazygit
     hunk
 
-    # Cloud & infrastructure
-    awscli2
-    ssm-session-manager-plugin
-    google-cloud-sdk
-    terraform
-    kubectl
-    kubernetes-helm
-    k9s
-    coder
-    docker-client
-    docker-compose
-    gcx
     github-cli
 
     # Secrets (gnupg comes from programs.gpg)
@@ -147,9 +129,5 @@ in
     # Dotfiles CLI
     dot
 
-    # Editors & AI (coding-agent CLIs come from modules/bin)
-    python3Packages.ansible-core
-    shellcheck
-    (import ./.config/nvim/package.nix { inherit pkgs; })
   ];
 }
