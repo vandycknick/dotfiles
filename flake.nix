@@ -63,6 +63,7 @@
           machineIdentity,
           genericLinux ? false,
           desktop ? false,
+          extraModules ? [ ],
         }:
         home-manager.lib.homeManagerConfiguration {
           pkgs = pkgsFor.${system};
@@ -74,7 +75,8 @@
               targets.genericLinux.enable = genericLinux;
               dotfiles.desktop = desktop;
             }
-          ];
+          ]
+          ++ extraModules;
         };
     in
     {
@@ -98,6 +100,7 @@
           username = "nickvd";
           homeDirectory = "/home/nickvd";
           machineIdentity = "agent"; # like Coder workspaces: agent key first, agent Git config
+          extraModules = [ ./modules/nix/nixner.nix ];
         };
         "nickvd@linux" = mkHome {
           system = "x86_64-linux";

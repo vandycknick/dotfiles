@@ -1,0 +1,51 @@
+name: Review Home Manager updates
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+concurrency: update-flake
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Resolve candidate
+        id: candidate
+        run: |
+          nix flake update --output-lock-file "$RUNNER_TEMP/flake.lock"
+          if ! cmp -s flake.lock "$RUNNER_TEMP/flake.lock"; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Compare nixner generations and check the proposed lock
+        if: steps.candidate.outputs.changed == 'true'
+        run: |
+          # Make room for two complete Home Manager generations on the hosted runner.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          python3 .github/update-report.py "$RUNNER_TEMP/flake.lock" > "$RUNNER_TEMP/report.md"
+          cp "$RUNNER_TEMP/flake.lock" flake.lock
+          nix flake check --no-update-lock-file
+          nix flake check --no-update-lock-file --all-systems --no-build
+          echo "✅ [Linux builds and cross-platform evaluation passed]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" >> "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or refresh the review
+        if: steps.candidate.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: automation/flake-update
+          base: main
+          add-paths: flake.lock
+          sign-commits: true
+          commit-message: "flake: update Home Manager dependencies"
+          title: "Update Home Manager and CLI tools"
+          body-path: ${{ runner.temp }}/report.md
