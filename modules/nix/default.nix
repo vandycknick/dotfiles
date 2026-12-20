@@ -16,7 +16,7 @@ in
   # Also prunes Home Manager generations older than 30 days.
   nix.gc = {
     automatic = true;
-    dates = "weekly";
+    dates = if pkgs.stdenv.hostPlatform.isLinux then "Sun *-*-* 02:00:00" else "weekly";
     options = lib.escapeShellArgs gcArgs;
   };
 
