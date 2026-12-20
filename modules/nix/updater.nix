@@ -14,13 +14,15 @@ in
   systemd.user = {
     services.dotfiles-upgrade = {
       Unit = {
-        Description = "Apply merged dotfiles on nixner";
+        Description = "Apply merged dotfiles";
         X-SwitchMethod = "keep-old";
       };
       Service = {
         Type = "oneshot";
         WorkingDirectory = "%h/.dotfiles";
-        ExecStart = "${updater}/bin/dotfiles-upgrade";
+        # A switch can remove this unit. Give the worker its own cgroup
+        # and journal, but wait for its result during normal upgrades.
+        ExecStart = "${pkgs.systemd}/bin/systemd-run --user --wait --collect --same-dir --unit=dotfiles-activation ${updater}/bin/dotfiles-upgrade";
       };
     };
 

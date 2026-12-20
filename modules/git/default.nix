@@ -21,8 +21,6 @@
 
       core = {
         autocrlf = "input"; # keep newlines as in input
-        compression = 9; # trade cpu for network
-        fsync = "none";
         whitespace = "error"; # treat incorrect whitespace as errors
         pager = "hunk pager";
       };

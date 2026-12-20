@@ -1,3 +1,4 @@
+# Initial configuration only. k9s owns the installed copy.
 k9s:
   liveViewAutoRefresh: false
   gpuVendors: {}

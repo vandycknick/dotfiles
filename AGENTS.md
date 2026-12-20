@@ -12,7 +12,7 @@ store copy and declares the user CLI packages.
 .dotfiles/
 |-- flake.nix, flake.lock           # Inputs and per-host homeConfigurations
 |-- home.nix                        # Packages, file links (platform/desktop-gated), activation steps
-|-- modules/roles/                  # The dotfiles.desktop option
+|-- modules/roles/                  # Desktop flag, tool groups and k9s defaults
 |-- modules/shell/                  # Session variables, generated Fish and login profiles
 |-- modules/git/                    # Git config (personal + agent), Fish Git aliases and helpers
 |-- modules/gpg/                    # GnuPG settings and the single gpg-agent
@@ -44,7 +44,7 @@ store copy and declares the user CLI packages.
 |---|---|
 | Bootstrap, switch, update, login shell | `install.sh` |
 | Add a host or user configuration | `flake.nix` |
-| Add or remove a user CLI tool | `home.nix` (`home.packages`); platform-only tools in `modules/darwin/` or `modules/linux/` |
+| Add or remove a user CLI tool | `home.nix` (base), `modules/roles/` (optional), `modules/darwin/` or `modules/linux/` (platform) |
 | Change which repo files are linked into `$HOME` | `home.nix` (`repoOnly`) |
 | Change Nix CLI settings or garbage collection | `modules/nix` |
 | Add, remove, or update a Neovim plugin, grammar, or LSP tool | `.config/nvim/package.nix` (also `nix run .#nvim`) |
@@ -60,7 +60,7 @@ store copy and declares the user CLI packages.
 | Change the Fish prompt | `.config/fish/conf.d/my_prompt.fish`, `.config/fish/functions/` |
 | Add a Fish function | `.config/fish/functions/` |
 | Change shared environment variables | `modules/shell/default.nix` (`home.sessionVariables`) |
-| Change machine-identity routing | `modules/shell/default.nix` (`programs.fish.shellInit`), `.config/shell/profile`, `modules/bin/default.nix` (`with-agent`) |
+| Change machine-identity routing | `modules/git/identity.nix` shared by `modules/shell/default.nix` and `modules/bin/default.nix` (`with-agent`) |
 | Change which SSH key each identity uses | `.ssh/config` (`Match … MACHINE_IDENTITY` blocks) |
 | Change login PATH or zsh behavior | `.config/shell/profile`, `.config/shell/.zshrc` |
 | Add a personal command | `modules/bin/scripts/<name>.sh` plus a `mkScript` entry with its `runtimeInputs` |
@@ -92,9 +92,8 @@ store copy and declares the user CLI packages.
   declare the alias in `home.file` instead (as for `.zprofile`). Files a Home
   Manager module generates (`~/.config/fish/config.fish`, `~/.bashrc`) must not
   be tracked.
-- Files an application rewrites at runtime (k9s `config.yaml`) are listed
-  in `mutable` in `home.nix` and link straight to
-  `~/.dotfiles` so the writes land in the checkout.
+- Seed files that applications rewrite outside the checkout. k9s gets
+  `modules/roles/k9s-defaults.yaml` once, after `linkGeneration`.
 - Commands are Nix packages in `modules/bin`, not tracked files: scripts are
   `writeShellApplication`s (shellchecked at build time, tools in
   `runtimeInputs`), and coding-agent CLIs get a `hiPrio` wrapper over their
@@ -110,7 +109,8 @@ store copy and declares the user CLI packages.
   `modules/roles`) gates the window-manager configs (`linuxDesktop` and
   `darwinDesktop` in `home.nix`), the Brewfile, clipboard tools, and the
   graphical pinentry; headless machines get `pinentry-curses`.
-- User-facing CLI tools belong in `home.packages` in `home.nix`. Unfree
+- Base CLI tools belong in `home.nix`; optional groups in `modules/roles`
+  use `dotfiles.roles` (development, cloud, kubernetes and agents). Unfree
   packages must be listed in `allowUnfreePredicate` in `flake.nix`; packages
   that track nixpkgs master (claude-code, codex) are listed in its `fromMaster`
   overlay, so modules always use plain `pkgs`.
@@ -129,8 +129,8 @@ store copy and declares the user CLI packages.
 - One gpg-agent serves every context: the YubiKey (personal) and the agent SSH
   key, imported with `ssh-add` and kept passphrase-protected in its key store.
   `MACHINE_IDENTITY` selects the Git config and, in `.ssh/config`, the key
-  order: personal uses only the YubiKey; agent tries the agent key first and
-  falls back to the YubiKey. Coding-agent CLIs run through `with-agent` when
+  selection: personal uses only the YubiKey; agent only the agent key.
+  Coding-agent CLIs run through `with-agent` when
   `MACHINE_IDENTITY=agent` or the agent key is present.
 - Environment variables belong in `home.sessionVariables`, never in Fish
   `set -U`/`set -Ux` or a shell profile; every shell sources the generated
@@ -170,6 +170,7 @@ store copy and declares the user CLI packages.
 dot init     # install Nix (and Homebrew on macOS) if missing, switch, set Fish as login shell (not on NixOS)
 dot switch   # home-manager switch --flake .#<user>@<hostname>, else .#<user>@<flavor>; -b hm-bak
 dot update   # nix flake update, then switch; leaves flake.lock to commit
+dot apps     # macOS: refresh metadata and review casks; dot apps upgrade CASK...
 dot help
 ```
 
@@ -188,7 +189,7 @@ All commands except `help` mutate the environment.
 | Nix | `modules/nix/default.nix` | Generates `~/.config/nix/nix.conf` (flakes enabled; checked against `pkgs.nix` at build). A weekly `nix-collect-garbage --delete-older-than 30d` (launchd on macOS, systemd timer on Linux) also prunes Home Manager generations. `install.sh` passes `NIX_CONFIG` for the first run. |
 | Git | `modules/git/default.nix` | Generates `~/.config/git/config` (personal OpenPGP defaults, Nix-pinned gpg and git-lfs) and `~/.config/git/agent`, which includes it first and switches to SSH signing without reading Coder's `~/.gitconfig`. Activation ensures `~/.gitconfig` exists so `git config --global` writes there. |
 | SSH | `.ssh/config` | Enforces strict host checking and separates public service anchors from private host config. |
-| GnuPG | `modules/gpg/default.nix` | drduh-style `gpg.conf`; one gpg-agent with SSH support, 60/120 s passphrase cache, 24 h cache for the agent SSH key, platform pinentry. systemd socket activation on Linux; on macOS logins, non-interactive Fish, and `with-agent` start it with `gpg-connect-agent /bye` (not the ~360 ms `gpgconf --launch`), because gpg-agent cannot take launchd sockets. |
+| GnuPG | `modules/gpg/default.nix` | One gpg-agent with SSH support, 60/120 s passphrase cache, SSH cache of 24 h on personal machines or practically agent lifetime on agent machines. systemd socket activation on Linux; on macOS logins, non-interactive Fish, and `with-agent` start it with `gpg-connect-agent /bye`, because gpg-agent cannot take launchd sockets. |
 | OpenCode | `.config/opencode/opencode.jsonc` | Disables sharing and routes primary, delegated, and lightweight work to explicit models. |
 
 ## DISTINCTIVE STYLES

@@ -6,11 +6,11 @@
 }:
 let
   inherit (pkgs.stdenv.hostPlatform) isDarwin;
+  inherit (config.dotfiles) roles;
+  agentEnv = import ../git/identity.nix { inherit config lib; };
   gpgconf = "${config.programs.gpg.package}/bin/gpgconf";
 
-  # Agent context: the agent Git config (SSH signing with the agent key) and,
-  # through .ssh/config, the agent key first for SSH. Both keys live in the one
-  # gpg-agent (modules/gpg).
+  # The same Git environment as an agent login, even outside a shell.
   with-agent = pkgs.writeShellApplication {
     name = "with-agent";
     text = ''
@@ -35,8 +35,7 @@ let
     + ''
 
       export MACHINE_IDENTITY=agent
-      export GIT_CONFIG_GLOBAL="${config.xdg.configHome}/git/agent"
-      export GIT_SSH_COMMAND=ssh
+      ${agentEnv.sh}
       exec "$@"
     '';
   };
@@ -62,6 +61,13 @@ let
     {
       name = "opencode";
       package = pkgs.opencode;
+      init = lib.optionalString (!isDarwin) ''
+        if [[ -e /etc/systemd/user/opencode.service ]]; then
+          systemctl=${pkgs.systemd}/bin/systemctl
+          jq=${pkgs.jq}/bin/jq
+          ${builtins.readFile ./scripts/opencode-client.sh}
+        fi
+      '';
     }
   ];
 
@@ -70,6 +76,7 @@ let
       name,
       package,
       args ? [ ],
+      init ? "",
     }:
     let
       exec = "${lib.getExe' package name} ${lib.escapeShellArgs args}";
@@ -77,6 +84,7 @@ let
     pkgs.writeShellApplication {
       inherit name;
       text = ''
+        ${init}
         key="$HOME/.ssh/agent_ed25519"
         if [ "''${MACHINE_IDENTITY:-}" = agent ] || [ -e "$key" ] || [ -L "$key" ] ||
           [ -e "$key.pub" ] || [ -L "$key.pub" ]; then
@@ -97,43 +105,50 @@ let
       // args
     );
 
-  scripts = [
-    (mkScript "ecr-docker-login" {
-      runtimeInputs = with pkgs; [
-        awscli2
-        docker-client
-      ];
-      bashOptions = [
-        "errexit"
-        "pipefail"
-      ];
-    })
-    (mkScript "kubectl-ctx" {
-      runtimeInputs = with pkgs; [
-        gnugrep
-        gum
-        kubectl
-      ];
-    })
-    (mkScript "kubectl-ec2" {
-      runtimeInputs = with pkgs; [
-        awscli2
-        coreutils
-        gawk
-        kubectl
-        ssm-session-manager-plugin
-        yq-go
-      ];
-    })
-  ];
+  scripts =
+    lib.optionals (roles.cloud && roles.development) [
+      (mkScript "ecr-docker-login" {
+        runtimeInputs = with pkgs; [
+          awscli2
+          docker-client
+        ];
+        bashOptions = [
+          "errexit"
+          "pipefail"
+        ];
+      })
+    ]
+    ++ lib.optionals roles.kubernetes [
+      (mkScript "kubectl-ctx" {
+        runtimeInputs = with pkgs; [
+          gnugrep
+          gum
+          kubectl
+        ];
+      })
+    ]
+    ++ lib.optionals (roles.kubernetes && roles.cloud) [
+      (mkScript "kubectl-ec2" {
+        runtimeInputs = with pkgs; [
+          awscli2
+          coreutils
+          gawk
+          kubectl
+          ssm-session-manager-plugin
+          yq-go
+        ];
+      })
+    ];
 in
 {
   home.packages = [
     with-agent
   ]
-  ++ lib.concatMap (cli: [
-    cli.package
-    (lib.hiPrio (mkAgentCli cli))
-  ]) agentClis
+  ++ lib.optionals roles.agents (
+    lib.concatMap (cli: [
+      cli.package
+      (lib.hiPrio (mkAgentCli cli))
+    ]) agentClis
+  )
   ++ scripts;
 }

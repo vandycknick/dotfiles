@@ -2,10 +2,14 @@
   config,
   lib,
   pkgs,
+  machineIdentity,
   ...
 }:
 let
   inherit (pkgs.stdenv.hostPlatform) isDarwin;
+  # GnuPG always enforces the maximum even with an unlimited idle TTL.
+  # Use a signed-int-safe lifetime (~68 years) on dedicated agent machines.
+  sshCache = if machineIdentity == "agent" then 2147483647 else 86400;
   # Starts gpg-agent if it isn't running, in ~10 ms; `gpgconf --launch` takes
   # ~360 ms even when the agent is already up.
   startAgent = "${config.programs.gpg.package}/bin/gpg-connect-agent --quiet /bye";
@@ -38,10 +42,9 @@ in
     defaultCacheTtl = 60;
     maxCacheTtl = 120;
 
-    # Applies only to SSH keys the agent stores itself (the agent key):
-    # unlocked about once a day, never re-prompted mid-session.
-    defaultCacheTtlSsh = 86400;
-    maxCacheTtlSsh = 86400;
+    # In-memory only; a restart or cache flush still requires an unlock.
+    defaultCacheTtlSsh = sshCache;
+    maxCacheTtlSsh = sshCache;
 
     # Headless machines prompt in the SSH terminal.
     pinentry.package =

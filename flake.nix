@@ -63,6 +63,7 @@
           machineIdentity,
           genericLinux ? false,
           desktop ? false,
+          roles ? { },
           extraModules ? [ ],
         }:
         home-manager.lib.homeManagerConfiguration {
@@ -74,6 +75,7 @@
               home = { inherit username homeDirectory; };
               targets.genericLinux.enable = genericLinux;
               dotfiles.desktop = desktop;
+              dotfiles.roles = roles;
             }
           ]
           ++ extraModules;
@@ -99,7 +101,7 @@
           system = "x86_64-linux";
           username = "nickvd";
           homeDirectory = "/home/nickvd";
-          machineIdentity = "agent"; # like Coder workspaces: agent key first, agent Git config
+          machineIdentity = "agent";
           extraModules = [ ./modules/nix/updater.nix ];
         };
         "nickvd@linux" = mkHome {
@@ -152,6 +154,35 @@
             find ${self} -name '*.nix' -exec nixfmt --check {} +
             touch $out
           '';
+          syntax =
+            pkgs.runCommand "dotfiles-syntax"
+              {
+                nativeBuildInputs = [
+                  pkgs.fish
+                  pkgs.luajit
+                ];
+              }
+              ''
+                find ${./.config/fish} -name '*.fish' -print0 | while IFS= read -r -d "" file; do
+                  fish -n "$file"
+                done
+                find ${./.config/nvim} -name '*.lua' -print0 | while IFS= read -r -d "" file; do
+                  FILE="$file" luajit -e 'assert(loadfile(os.getenv("FILE")))'
+                done
+                touch $out
+              '';
+        }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          identity = pkgs.runCommand "check-identities" {
+            nativeBuildInputs = [
+              pkgs.git
+              pkgs.openssh
+              pkgs.fish
+            ];
+            personal = homes."nickvd@nixos".activationPackage;
+            agent = homes."nickvd@nixner".activationPackage;
+            coder = homes."coder@nixos".activationPackage;
+          } (builtins.readFile ./modules/git/check-identity.sh);
         }
       );
     };

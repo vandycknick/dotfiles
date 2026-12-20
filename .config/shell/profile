@@ -8,17 +8,3 @@ PATH=$(printf '%s' "$PATH" | tr ':' '\n' |
     grep -vxF -e "$HOME/.nix-profile/bin" -e "$HOME/.local/bin" | paste -sd: -)
 PATH="$HOME/.nix-profile/bin${PATH:+:$PATH}:$HOME/.local/bin"
 export PATH
-
-# Agent contexts select the agent Git config, which signs with the agent key;
-# .ssh/config picks the SSH key from MACHINE_IDENTITY.
-case "${MACHINE_IDENTITY:-}" in
-    agent)
-        export GIT_CONFIG_GLOBAL="$HOME/.config/git/agent"
-        export GIT_SSH_COMMAND=ssh
-        ;;
-    personal) ;;
-    *)
-        echo 'machine-identity: expected personal or agent' >&2
-        return 1
-        ;;
-esac

@@ -33,6 +33,8 @@ Commands:
             and set Fish as login shell
   switch    Apply the Home Manager configuration
   update    Update flake inputs, then apply the Home Manager configuration
+  apps      Review outdated Brewfile casks (macOS)
+  apps upgrade CASK...  Upgrade only named Brewfile casks (macOS)
   help      Show this help
 EOF
 }
@@ -217,9 +219,43 @@ cmd_update() {
     hm_switch
 }
 
+cmd_apps() {
+    require_regular_user
+    [ "$(uname -s)" = Darwin ] || die "dot apps requires macOS"
+    brew=/opt/homebrew/bin/brew
+    [ -x "$brew" ] || brew=/usr/local/bin/brew
+    [ -x "$brew" ] || die "Homebrew is not installed"
+    brewfile="$DOTFILES_DIR/modules/darwin/Brewfile"
+    if [ "$#" -ne 0 ]; then
+        [ "$1" = upgrade ] && [ "$#" -gt 1 ] || die "usage: dot apps [upgrade CASK...]"
+        shift
+    fi
+    "$brew" update
+    export HOMEBREW_NO_AUTO_UPDATE=1
+    casks=$("$brew" bundle list --cask --file="$brewfile")
+    [ -n "$casks" ] || die "no casks in Brewfile"
+    if [ "$#" -eq 0 ]; then
+        while IFS= read -r cask; do
+            set -- "$@" "$cask"
+        done <<EOF
+$casks
+EOF
+        "$brew" outdated --cask --greedy --verbose "$@"
+    else
+        for cask do
+            printf '%s\n' "$casks" | grep -Fxq -- "$cask" || die "not in Brewfile: $cask"
+        done
+        "$brew" upgrade --cask --greedy "$@"
+    fi
+}
+
 main() {
     command_name=${1:-init}
     case "$command_name" in
+        apps)
+            shift
+            cmd_apps "$@"
+            ;;
         init | switch | update)
             [ "$#" -le 1 ] || die "unexpected argument: $2"
             "cmd_$command_name"
