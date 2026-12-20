@@ -22,14 +22,13 @@
   },
 
   "agents": {
-    // Main implementation agent.
+    // Use Astra's default reasoning for implementation and planning.
     "build": {
-      "model": "openai/gpt-6.2-sol#high",
+      "model": "openai/gpt-6.3-astra",
     },
 
-    // Architecture, planning and read-only analysis remain on Sol.
     "plan": {
-      "model": "openai/gpt-6.2-sol#high",
+      "model": "openai/gpt-6.3-astra",
     },
 
     // General-purpose delegated implementation.
@@ -38,7 +37,7 @@
     },
 
     "coder": {
-      "model": "openai/gpt-6.2-sol#medium",
+      "model": "openai/gpt-6.3-astra#high",
     },
 
     // Local codebase discovery is usually straightforward enough
@@ -49,7 +48,7 @@
 
     // External dependency and upstream source research.
     "scout": {
-      "model": "openai/gpt-6.1-terra#medium",
+      "model": "openai/gpt-6.2-sol#medium",
     },
 
     // Explicit overrides protect this routing from fallback behaviour.
