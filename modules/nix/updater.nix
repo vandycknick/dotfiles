@@ -1,18 +1,18 @@
 { pkgs, ... }:
 let
-  deploy = pkgs.writeShellApplication {
-    name = "dotfiles-deploy";
+  updater = pkgs.writeShellApplication {
+    name = "dotfiles-upgrade";
     runtimeInputs = with pkgs; [
       coreutils
       git
       nix
     ];
-    text = builtins.readFile ./deploy.sh;
+    text = builtins.readFile ./updater.sh;
   };
 in
 {
   systemd.user = {
-    services.dotfiles-deploy = {
+    services.dotfiles-upgrade = {
       Unit = {
         Description = "Apply merged dotfiles on nixner";
         X-SwitchMethod = "keep-old";
@@ -20,11 +20,11 @@ in
       Service = {
         Type = "oneshot";
         WorkingDirectory = "%h/.dotfiles";
-        ExecStart = "${deploy}/bin/dotfiles-deploy";
+        ExecStart = "${updater}/bin/dotfiles-upgrade";
       };
     };
 
-    timers.dotfiles-deploy = {
+    timers.dotfiles-upgrade = {
       Unit.Description = "Check for merged dotfiles hourly";
       Timer = {
         OnCalendar = "hourly";

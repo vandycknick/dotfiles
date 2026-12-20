@@ -100,7 +100,7 @@
           username = "nickvd";
           homeDirectory = "/home/nickvd";
           machineIdentity = "agent"; # like Coder workspaces: agent key first, agent Git config
-          extraModules = [ ./modules/nix/nixner.nix ];
+          extraModules = [ ./modules/nix/updater.nix ];
         };
         "nickvd@linux" = mkHome {
           system = "x86_64-linux";

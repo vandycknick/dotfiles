@@ -78,11 +78,11 @@ made by k9s), other branches and local commits. Failed switches retry on
 the next run. Other machines still use the manual commands above.
 
 ```sh
-systemctl --user list-timers dotfiles-deploy
-journalctl --user -u dotfiles-deploy -n 50
-systemctl --user start dotfiles-deploy  # check now
+systemctl --user list-timers dotfiles-upgrade
+journalctl --user -u dotfiles-upgrade -n 50
+systemctl --user start dotfiles-upgrade  # check now
 ```
 
 Restart a running OpenCode server manually when ready to use a new version.
-To hold a rollback, stop `dotfiles-deploy.timer` and revert the change on
+To hold a rollback, stop `dotfiles-upgrade.timer` and revert the change on
 `main` before starting the timer again.

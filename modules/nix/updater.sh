@@ -13,10 +13,10 @@ changes=$(git status --porcelain)
 
 # Avoid the agent identity's HTTPS-to-SSH rewrite and interactive key prompts.
 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git fetch --no-tags --no-write-fetch-head \
-  https://github.com/vandycknick/dotfiles.git +refs/heads/main:refs/dotfiles-deploy/main
-target=$(git rev-parse refs/dotfiles-deploy/main)
+  https://github.com/vandycknick/dotfiles.git +refs/heads/main:refs/dotfiles-upgrade/main
+target=$(git rev-parse refs/dotfiles-upgrade/main)
 git merge-base --is-ancestor "$head" "$target" || skip "local commits"
-marker=$(git rev-parse --git-path dotfiles-deployed)
+marker=$(git rev-parse --git-path dotfiles-upgrade-last-success)
 if [[ $head == "$target" && -f $marker && $(<"$marker") == "$target" ]]; then
   exit 0
 fi
