@@ -110,7 +110,7 @@ systemctl --user start dotfiles-upgrade  # check now
 
 On hosts with the OpenCode user service, the local TUI attaches explicitly
 to the systemd process. Use `systemctl --user restart opencode` when ready
-to use a new version. See the [one-time handoff](https://github.com/vandycknick/hetzner#opencode)
-if a terminal already owns the server.
+to use a new version. If a terminal already owns the server, follow the
+one-time handoff in the machine's private development guide first.
 To hold a rollback, stop `dotfiles-upgrade.timer` and revert the change on
 `main` before starting the timer again.
