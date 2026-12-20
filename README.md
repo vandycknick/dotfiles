@@ -29,6 +29,12 @@ agent identity like Coder workspaces). To make a Linux machine a desktop, add a
 `<user>@<hostname>` entry with `desktop = true`. Open a fresh login session
 afterward.
 
+The `development`, `cloud`, `kubernetes` and `agents` tool groups default to
+enabled. Override them per `mkHome` target, e.g. `roles = { cloud = false;
+kubernetes = false; };`. These are independent of `desktop` and `machineIdentity`.
+See `modules/roles/default.nix` for membership. The k9s configuration is seeded
+once from `modules/roles/k9s-defaults.yaml`; k9s owns the writable copy.
+
 To pull and apply dotfiles changes:
 
 ```sh
@@ -41,12 +47,30 @@ with `git add` before applying. Use `dot update` to update Nix dependencies and
 apply them; it does not pull this repository.
 
 SSH keys require separate provisioning. On each machine, import the agent key
-into gpg-agent once (it stays passphrase-protected there and is unlocked about
-once a day):
+into gpg-agent once (it stays passphrase-protected there):
 
 ```sh
 ssh-add ~/.ssh/agent_ed25519
 ```
+
+Agent SSH sessions use only the agent key for GitHub and Codeberg. On dedicated
+agent machines the SSH cache lasts for the agent's practical lifetime (GnuPG
+requires a finite cap; about 68 years). Restarting the agent, rebooting or
+flushing the cache requires another unlock. This applies to **all software SSH
+keys** in that agent. Personal machines retain the 24-hour limit. If signing
+from a background tool needs an unlock, run this from an interactive terminal:
+
+```sh
+gpg-connect-agent updatestartuptty /bye
+ssh-add -T ~/.ssh/agent_ed25519.pub
+```
+
+### macOS apps
+
+`dot switch` reconciles Brewfile membership without requesting cask upgrades.
+Run `dot apps` to refresh Homebrew metadata and list outdated Brewfile casks,
+then `dot apps upgrade ghostty slack` to upgrade just the selected casks.
+Homebrew versions are independent of `flake.lock`.
 
 ## Review dependency updates
 
@@ -73,16 +97,20 @@ nix shell --inputs-from . nixpkgs#python3 -c python3 .github/update-report.py "$
 After merging the timer configuration, pull and run `dot switch` once on
 `nixner` as above. Only `nickvd@nixner` gets the hourly user timer. It fetches
 public `main` over HTTPS with up to 10 minutes of jitter and fast-forwards
-`~/.dotfiles` before switching. It skips dirty checkouts (including changes
-made by k9s), other branches and local commits. Failed switches retry on
-the next run. Other machines still use the manual commands above.
+`~/.dotfiles` before switching. It skips dirty checkouts, other branches and
+local commits. Failed switches retry on the next run. The timer starts a
+transient worker in the same checkout so replacing the scheduler cannot
+interrupt activation. Other machines still use the manual commands above.
 
 ```sh
 systemctl --user list-timers dotfiles-upgrade
-journalctl --user -u dotfiles-upgrade -n 50
+journalctl --user -u dotfiles-upgrade -u dotfiles-activation -n 50
 systemctl --user start dotfiles-upgrade  # check now
 ```
 
-Restart a running OpenCode server manually when ready to use a new version.
+On hosts with the OpenCode user service, the local TUI attaches explicitly
+to the systemd process. Use `systemctl --user restart opencode` when ready
+to use a new version. See the [one-time handoff](https://github.com/vandycknick/hetzner#opencode)
+if a terminal already owns the server.
 To hold a rollback, stop `dotfiles-upgrade.timer` and revert the change on
 `main` before starting the timer again.
