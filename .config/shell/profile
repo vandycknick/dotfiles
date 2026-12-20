@@ -2,9 +2,8 @@
 # variables and the gpg-agent socket (modules/shell); only runtime logic
 # belongs here. Login bash reads ~/.bashrc from the generated ~/.bash_profile.
 
-# The Home Manager profile comes first. ~/.local/bin, where other installers
-# (Tern, curl scripts) drop binaries, comes after it so it cannot shadow Nix
-# tools; both are moved even when an inherited PATH already lists them.
+# Keep Home Manager first and ~/.local/bin last, even if an inherited PATH
+# already lists them.
 PATH=$(printf '%s' "$PATH" | tr ':' '\n' |
     grep -vxF -e "$HOME/.nix-profile/bin" -e "$HOME/.local/bin" | paste -sd: -)
 PATH="$HOME/.nix-profile/bin${PATH:+:$PATH}:$HOME/.local/bin"

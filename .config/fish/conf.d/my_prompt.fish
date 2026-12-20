@@ -4,8 +4,7 @@ status is-interactive || exit
 # Git part and hands it back through a per-shell universal variable, which
 # repaints the prompt when it changes.
 
-# Kanagawa's normal palette as hex. Tern draws bold named colours in the bright
-# palette; hex keeps both terminals on the colours Ghostty shows.
+# Kanagawa's normal palette, including for bold prompt segments.
 set --global _my_prompt_c_pwd (set_color 6a9589)
 set --global _my_prompt_c_paren (set_color --bold 7e9cd8)
 set --global _my_prompt_c_branch (set_color --bold c34043)
