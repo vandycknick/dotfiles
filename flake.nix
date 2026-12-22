@@ -30,7 +30,6 @@
         builtins.elem (lib.getName pkg) [
           "1password-cli"
           "claude-code"
-          "terraform"
         ];
 
       # Packages that track nixpkgs master for faster releases.
