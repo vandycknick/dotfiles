@@ -19,7 +19,7 @@ GROUPS = {
     "Shell and navigation": "fish atuin zoxide tmux wtp eza bat ripgrep fd fzf direnv",
     "Development": "git git-lfs gh lazygit hunk ShellCheck",
     "Infrastructure": (
-        "awscli2 ssm-session-manager-plugin google-cloud-sdk terraform kubectl "
+        "awscli2 ssm-session-manager-plugin google-cloud-sdk kubectl "
         "kubernetes-helm k9s coder docker docker-compose gcx ansible-core"
     ),
 }
@@ -30,7 +30,6 @@ RELEASES = {
     "neovim": "neovim/neovim",
     "fish": "fish-shell/fish-shell",
     "gh": "cli/cli",
-    "terraform": "hashicorp/terraform",
 }
 
 

@@ -23,7 +23,7 @@ in
 
   options.dotfiles.roles = {
     development = role "Install Neovim, development tools and container clients.";
-    cloud = role "Install AWS, Google Cloud, Terraform and Ansible tools.";
+    cloud = role "Install AWS, Google Cloud and Ansible tools.";
     kubernetes = role "Install Kubernetes tools and k9s configuration.";
     agents = role "Install coding-agent CLIs, wrappers and client configuration.";
   };
@@ -34,7 +34,10 @@ in
       lib.optionals roles.development [
         docker-client
         docker-compose
-        coder
+        # We only use the Coder client. Skip the wrapper that adds the provisioner to PATH.
+        (coder.overrideAttrs (_: {
+          postInstall = "";
+        }))
         shellcheck
         (import ../../.config/nvim/package.nix { inherit pkgs; })
       ]
@@ -42,7 +45,6 @@ in
         awscli2
         ssm-session-manager-plugin
         google-cloud-sdk
-        terraform
         gcx
         python3Packages.ansible-core
       ]
